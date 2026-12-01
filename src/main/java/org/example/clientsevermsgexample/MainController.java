@@ -230,4 +230,60 @@ public class MainController implements Initializable {
         javafx.application.Platform.runLater(() -> lb122.setText(message + "\n"));
     }
 
+
+    // ----------------- Chat (real-time messaging over localhost) -----------------
+
+    /** How many client chat windows have been opened, so each one gets its own name. */
+    private int chatClientCount = 0;
+
+    /**
+     * "User 2" hosts the chat: it listens on localhost and relays every message.
+     * Open this window first.
+     */
+    @FXML
+    void startChatServer(ActionEvent event) {
+        try {
+            FXMLLoader loader = new FXMLLoader(
+                    NetworkApplication.class.getResource("server-view.fxml"));
+            Parent root = loader.load();
+            ServerView controller = loader.getController();
+
+            Stage stage = new Stage();
+            stage.setTitle(ServerView.DISPLAY_NAME + " (chat host, localhost:"
+                    + ServerView.CHAT_PORT + ")");
+            stage.setScene(new Scene(root));
+            stage.setOnCloseRequest(e -> controller.shutdown());
+            stage.show();
+
+            controller.start();
+        } catch (IOException e) {
+            resultArea.appendText("Could not open the chat host window: " + e.getMessage() + "\n");
+        }
+    }
+
+    /** "User 1" (and any further user) joins the chat hosted by the User 2 window. */
+    @FXML
+    void startChatClient(ActionEvent event) {
+        try {
+            FXMLLoader loader = new FXMLLoader(
+                    NetworkApplication.class.getResource("client-view.fxml"));
+            Parent root = loader.load();
+            ClientView controller = loader.getController();
+
+            chatClientCount++;
+            // User 2 is the host, so the second client onwards is User 3, User 4, ...
+            String name = "User " + (chatClientCount == 1 ? 1 : chatClientCount + 1);
+
+            Stage stage = new Stage();
+            stage.setTitle(name + " (chat)");
+            stage.setScene(new Scene(root));
+            stage.setOnCloseRequest(e -> controller.shutdown());
+            stage.show();
+
+            controller.start(name);
+        } catch (IOException e) {
+            resultArea.appendText("Could not open the chat window: " + e.getMessage() + "\n");
+        }
+    }
+
 }
